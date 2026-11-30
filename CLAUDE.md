@@ -155,3 +155,38 @@ For each approved prospect:
 - `templates/application_email.md`: the email format.
 - `airtable-automations/`: applicant profile scrape, send-to-Clay webhook.
 - `docs/clay-openai-pipeline.md`: planned cloud version (Clay tables + OpenAI).
+
+---
+
+## Lazim Abed Ali: Google Sheet mode (NO Airtable)
+
+For **lazimabedali@gmail.com**, never read or write Airtable. Everything lives in Google Drive under **binarygtm@gmail.com**:
+- Tracker: **Lazim Job Application Tracker** (Google Sheet `1u7HWsAfDg6he0_sz4AfpdrMeEDOQWeulSNr_VxZwbDc`)
+  - **Applications**: one row per job.
+    - Fill in by hand: Job ID (`L001`, `L002`, …), Date Applied (set when the first email is sent), Company, Company Location, Job Title, Job Location, Work Type, Job URL, Cover Letter PDF, Status (Found → Researching → Awaiting approval → Applied → …), Follow-up Date, Search URL, Notes.
+    - Formulas, never overwrite: Persons Contacted (I) and Emails Sent (J), both read from Contacts.
+  - **Contacts**: one row per decision maker.
+    - Columns: Job ID, Company (formula), Name, Title, Role Type, Email, Email Status (Verified / Guessed / Not found), LinkedIn URL, Date Emailed, Subject, Sent From, Gmail Message ID, Reply, Notes, Priority, Prospect Summary, Post Summary, Email Body (draft), Approval (Pending / Approved / Skip).
+    - A person counts as "contacted" only once Date Emailed is filled.
+  - **Research**: one row per job.
+    - Columns: Job ID, Company and Job Title (formulas), Job Description, Job Requirements, Company LinkedIn URL, Company Website, Company About, Company Summary, Company Post Summary, Job Match Summary, Scraped At.
+- Resume (Google Doc, shared "anyone with link"): `https://docs.google.com/document/d/1WlCEORDx1nqVbOYYyH4O7WbuWVl-y5bXOz6Bxz7_F4k/export?format=pdf`
+- Cover letters: one tailored, ATS-friendly, 1-page PDF per job in Drive folder **Lazim Cover Letters** (`1MMYZ7NHEPunTW-psj1NJXFDrPCJJBiGi`, shared "anyone with link"). Put its link in Applications → Cover Letter PDF.
+- Signature name: **Lazim Abed Ali**, +971 56 469 6674, lazimabedali@gmail.com, linkedin.com/in/lazimabedali, plus the resume link.
+- Profile source: the Lazim resume (GTM Automation & Business Development at Binary Synergy, Jan 2021–Present). Use only facts from it.
+
+**Steps**
+1. **Jobs.**
+   - From a search URL, run on the Mac mini:
+     `bash run.sh --url "<search URL>" --email lazimabedali@gmail.com --limit N --dry-run`
+     `--dry-run` never touches Airtable. Read `~/job-appli-tool/scraper/output/jobs-*.json`, then add Applications rows (Status = Found) and Research rows (description, requirements, company data).
+   - From a single job URL, read the job in the built-in browser and add the same rows.
+2. **Decision makers (Clay).** Find 5 per job as in Stage 3. Save them to Contacts with Email Status set. Guessed addresses go in with Email Status = Guessed.
+3. **Research (Relevance).** Run the profile and posts scrapes, write the summaries into Contacts and Research, and the job match into Research.
+4. **Cover letter.** Write the PDF, upload it to the Lazim Cover Letters folder, and link it in Applications.
+5. **Email.** Razorpay format with a short "cover letter attached as link" line, `{{RESUME_LINK}}`, and the Lazim signature. Store the draft in Contacts → Email Body (draft).
+6. **Approval.**
+   - The FIRST job's batch needs the user's approval.
+   - After that, later jobs auto-send to **Verified** addresses only.
+   - Guessed addresses always need the user's OK for each batch.
+7. **Send** with Lazim's Gmail tool `08d256cb-2b21-469c-9daf-09f9e0cf3873`. Then fill in Date Emailed, Subject, Sent From, Gmail Message ID in Contacts, and set Applications → Date Applied and Status = Applied.
