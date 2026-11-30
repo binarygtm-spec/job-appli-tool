@@ -615,9 +615,9 @@ function companyFields(company) {
 
 // ---- Who is searching? Match against User Test → Email ----
 async function identifyUser() {
-  if (!AIRTABLE_TOKEN) {
+  if (!AIRTABLE_TOKEN || (DRY_RUN && USER_EMAIL)) {
     if (!USER_EMAIL) { console.error("Give --email (or set AIRTABLE_TOKEN so you can pick the user from the list)."); process.exit(1); }
-    log(`User: ${USER_EMAIL} (not verified: no Airtable token in dry-run)`);
+    log(`User: ${USER_EMAIL} (dry-run: not checked against Airtable)`);
     return;
   }
   const res = await fetch(`https://api.airtable.com/v0/${BASE_ID}/${USERS_TABLE}?fields%5B%5D=Email&fields%5B%5D=Full%20Name`, {
@@ -757,6 +757,17 @@ try {
     log("Saved output/debug-list.html and output/debug-detail.html");
   }
 
+  let interrupted = false;
+  process.once("SIGINT", () => {
+    if (interrupted) process.exit(130);
+    interrupted = true;
+    log("Ctrl+C — saving the jobs captured so far (press Ctrl+C again to quit without saving)…");
+    const outDir = path.resolve("output"); fs.mkdirSync(outDir, { recursive: true });
+    const f = path.join(outDir, `jobs-${new Date().toISOString().replace(/[:.]/g, "-")}-partial.json`);
+    fs.writeFileSync(f, JSON.stringify(entries.map(e => ({ ...e.job, ...e.company })), null, 2));
+    log(`Saved ${entries.length} jobs → ${f}`);
+    context.close().catch(() => {}).finally(() => process.exit(0));
+  });
   const processed = new Set();
   const prev = { id: currentJobId(page), title: "", docTitle: await page.title().catch(() => "") };
   const seenJobIds = new Set();
@@ -764,8 +775,8 @@ try {
 
   if (panes.detail) {
     // ---- two-pane mode: click cards in the list, read the right pane ----
-    let idle = 0;
-    while (count < LIMIT && idle < 4) {
+    let idle = 0, badStreak = 0;
+    outer: while (count < LIMIT && idle < 4) {
       await markPanes(page);
       const cards = (await listCards(page)).filter(c => !processed.has(c.key) && !(c.id && seenJobIds.has(c.id)));
       if (args.debug) log(`   list shows ${cards.length} new cards`);
@@ -784,7 +795,19 @@ try {
         processed.add(card.key);
         try {
           const job = await captureFromSearch(page, card, prev);
-          if (!job?.title || !job.id) { log(`   ⚠ couldn't read card ${card.key}`); continue; }
+          if (!job?.title || !job.id) {
+            log(`   ⚠ couldn't read card ${card.key}`);
+            if (++badStreak >= 5) {
+              badStreak = 0;
+              log("   ⚠ 5 unreadable cards in a row — skipping to the next results page");
+              if (args.debug) { const h = await page.content().catch(() => ""); fs.mkdirSync("output", { recursive: true }); fs.writeFileSync("output/debug-stuck.html", h); log("   saved output/debug-stuck.html"); }
+              if (await nextResultsPage(page)) { log("→ next page of results"); idle = 0; continue outer; }
+              log("   no more result pages — stopping");
+              break outer;
+            }
+            continue;
+          }
+          badStreak = 0;
           if (job.id) processed.add("id-" + job.id);
           prev.id = job.id; prev.title = job.title; prev.docTitle = await page.title().catch(() => "");
           if (seenJobIds.has(job.id)) { log(`   (already captured ${job.title})`); continue; }
