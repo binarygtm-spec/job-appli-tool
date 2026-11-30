@@ -615,9 +615,9 @@ function companyFields(company) {
 
 // ---- Who is searching? Match against User Test → Email ----
 async function identifyUser() {
-  if (!AIRTABLE_TOKEN) {
+  if (!AIRTABLE_TOKEN || (DRY_RUN && USER_EMAIL)) {
     if (!USER_EMAIL) { console.error("Give --email (or set AIRTABLE_TOKEN so you can pick the user from the list)."); process.exit(1); }
-    log(`User: ${USER_EMAIL} (not verified: no Airtable token in dry-run)`);
+    log(`User: ${USER_EMAIL} (dry-run: not checked against Airtable)`);
     return;
   }
   const res = await fetch(`https://api.airtable.com/v0/${BASE_ID}/${USERS_TABLE}?fields%5B%5D=Email&fields%5B%5D=Full%20Name`, {

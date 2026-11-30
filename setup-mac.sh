@@ -96,10 +96,10 @@ cat <<EOF
 
 Run a job search (first run: log in to LinkedIn in the Chrome window that opens):
   cd "$DEST/scraper"
-  bash run.sh --url "<LinkedIn job search URL>" --email eassahashimev@gmail.com --limit 10
+  bash run.sh --url "<LinkedIn job search URL>" --email <applicant email> --limit 10 [--dry-run to skip Airtable]
 
 Then, in the Claude desktop app on this Mac:
   1. Install it from https://claude.ai/download if needed, and sign in.
   2. In a chat, + → Add folder → $DEST
-  3. Say:  run the workflow for eassahashimev@gmail.com
+  3. Say:  run the workflow for <applicant email>
 EOF
