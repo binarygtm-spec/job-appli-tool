@@ -6,3 +6,4 @@ output/
 .env.*
 !.env.example
 relevance/output/
+relevance/batches/
