@@ -754,7 +754,9 @@ try {
     }));
     fs.writeFileSync("output/debug-list.html", html.list);
     fs.writeFileSync("output/debug-detail.html", html.detail);
-    log("Saved output/debug-list.html and output/debug-detail.html");
+    fs.writeFileSync("output/debug-page.html", await page.content().catch(() => ""));
+    await page.screenshot({ path: "output/debug-page.png", fullPage: false }).catch(() => {});
+    log("Saved output/debug-list.html, debug-detail.html, debug-page.html and debug-page.png");
   }
 
   let interrupted = false;
